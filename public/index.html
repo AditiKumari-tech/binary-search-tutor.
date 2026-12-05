@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>The AI Learning Companion — Teach, Don't Tell</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-badge">Socratic CS Studio</span>
+          <h1>The AI Learning Companion <span class="brand-sub">— Teach, Don’t Tell</span></h1>
+        </div>
+        <div class="privacy-note" title="No personal data or API keys are stored or exposed in the browser.">
+          <span class="dot"></span>
+          <span>Stateless Privacy · Server-Enforced Limits</span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <!-- Left Column: Always-visible Concept Card & Practice Problem -->
+        <aside class="concept-panel" aria-label="Binary Search Practice Problem">
+          <section class="card problem-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-eyebrow">Active Challenge</span>
+                <h2>Practice Problem</h2>
+              </div>
+              <span class="target-pill">Target: <strong>31</strong></span>
+            </div>
+
+            <p id="problem-prompt" class="problem-prompt">
+              Trace binary search on the sorted array below (0-based indices) to find target <strong>31</strong>.
+            </p>
+
+            <div class="array-section">
+              <div class="array-label-row">
+                <span>Sorted Array (0-based index)</span>
+                <span id="pointer-status" class="pointer-status">Initial bounds: low=0, high=8</span>
+              </div>
+
+              <div id="array-strip" class="array-strip" role="list" aria-label="Sorted array elements"></div>
+
+              <div class="pointer-legend" aria-label="Pointer legend">
+                <span class="legend-item"><span class="ptr-dot ptr-low">low</span> left bound</span>
+                <span class="legend-item"><span class="ptr-dot ptr-mid">mid</span> midpoint</span>
+                <span class="legend-item"><span class="ptr-dot ptr-high">high</span> right bound</span>
+                <span class="legend-item"><span class="ptr-dot ptr-discarded">×</span> discarded</span>
+                <span id="array-legend" class="array-legend hidden">· Found at [5]</span>
+              </div>
+
+              <!-- Shown ONLY after run completes so learner can inspect the 3 reference iterations -->
+              <div id="trace-stepper" class="trace-stepper hidden" aria-label="Reference trace iterations">
+                <span class="trace-stepper-label">Inspect Trace:</span>
+                <div id="trace-step-buttons" class="trace-step-buttons"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card rules-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-eyebrow">Reference Rules</span>
+                <h2>Binary Search Concept Card</h2>
+              </div>
+              <span class="complexity-pill">O(log n) · O(1)</span>
+            </div>
+            <ul id="rules-list" class="rules-list"></ul>
+          </section>
+        </aside>
+
+        <!-- Right Column: Socratic Tutoring Workspace -->
+        <section class="tutor-panel" aria-label="Tutoring Session">
+          <div class="telemetry-bar">
+            <div class="counters">
+              <div class="counter-chip" id="turn-counter">
+                <div class="counter-text">
+                  <span class="counter-label">Turns</span>
+                  <span class="counter-value" id="turn-value">0 / 3</span>
+                </div>
+                <div class="pip-row" id="turn-pips" aria-hidden="true"></div>
+              </div>
+
+              <div class="counter-chip" id="hint-counter">
+                <div class="counter-text">
+                  <span class="counter-label">Hints</span>
+                  <span class="counter-value" id="hint-value">0 / 2</span>
+                </div>
+                <div class="pip-row" id="hint-pips" aria-hidden="true"></div>
+              </div>
+
+              <div class="counter-chip" id="clarification-chip">
+                <div class="counter-text">
+                  <span class="counter-label">Clarification</span>
+                  <span class="counter-value" id="clarification-value">Available</span>
+                </div>
+              </div>
+
+              <span id="phase-pill" class="phase-pill phase-ready">Initial Attempt</span>
+            </div>
+
+            <div class="session-actions">
+              <button type="button" id="show-solution-btn" class="btn btn-secondary">
+                Show Solution
+              </button>
+              <button type="button" id="new-run-btn" class="btn btn-outline">
+                Start New Run
+              </button>
+            </div>
+          </div>
+
+          <div id="fallback-banner" class="fallback-banner hidden" role="status">
+            <strong>Rule-Based Fallback Active:</strong>
+            <span id="fallback-banner-reason">AI provider unavailable.</span>
+          </div>
+
+          <div id="chat-thread" class="chat-thread" aria-live="polite"></div>
+
+          <!-- End-of-Run Summary Card -->
+          <section id="summary-card" class="summary-card hidden" aria-label="End of Run Summary">
+            <div class="summary-top">
+              <div>
+                <span class="summary-eyebrow">End-of-Run Summary</span>
+                <h3 id="summary-label" class="understanding-badge">Demonstrated Understanding</h3>
+              </div>
+              <div class="summary-top-right">
+                <div class="summary-stats-pills" id="summary-stats-pills"></div>
+                <button type="button" id="copy-summary-btn" class="btn-copy-summary">
+                  Copy Summary
+                </button>
+              </div>
+            </div>
+
+            <div class="summary-grid">
+              <div class="summary-block">
+                <h4>Evidence-Based Assessment</h4>
+                <p id="summary-evidence"></p>
+              </div>
+              <div class="summary-block">
+                <h4>Personalised Next Step</h4>
+                <p id="summary-next-step"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Learner Response Composer -->
+          <form id="tutor-form" class="composer" novalidate>
+            <div id="sample-chips-bar" class="sample-chips-bar" aria-label="Sample trace starters">
+              <span class="sample-chips-label">Try a starter:</span>
+              <button
+                type="button"
+                class="sample-chip"
+                data-template="Start with low = 0, high = 8. Iteration 1: mid = Math.floor((0 + 8) / 2) = "
+              >
+                Trace template (low, high, mid…)
+              </button>
+              <button
+                type="button"
+                class="sample-chip"
+                data-template="Initial bounds are low = 0 and high = 8. I compute mid, compare array[mid] to 31, and update low or high each step: "
+              >
+                Step-by-step outline
+              </button>
+            </div>
+
+            <label for="learner-input" class="sr-only">Your binary search trace or answer</label>
+            <textarea
+              id="learner-input"
+              rows="3"
+              placeholder="Write your binary search trace here (e.g., low = 0, high = 8, mid = ... — Press Enter to submit, Shift+Enter for new line)"
+            ></textarea>
+            <div class="composer-footer">
+              <span id="composer-status" class="composer-status">
+                Every submission counts as 1 turn (max 3).
+              </span>
+              <button type="submit" id="send-btn" class="btn btn-primary">
+                Send Response
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
