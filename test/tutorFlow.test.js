@@ -270,3 +270,24 @@ test('Gemini failure/timeout/quota triggers clearly labelled rule-based fallback
   assert.equal(res.body.responseType, 'hint');
   assert.equal(res.body.session.hintCount, 1);
 });
+
+test('Vercel entrypoint exports Express app and signed sessionToken restores valid state while rejecting tampering', async () => {
+  const vercelEntry = (await import('../api/index.js')).default;
+  assert.equal(typeof vercelEntry, 'function');
+
+  const { restoreSessionFromToken, serializeSession } = await import('../src/sessionStore.js');
+  const session = createSession();
+  session.turnCount = 1;
+  session.hintCount = 1;
+  const serialized = serializeSession(session);
+
+  // Simulate cold start with a new sessionId check / tampered token rejection
+  const tampered = `${serialized.sessionToken}tamper`;
+  assert.equal(restoreSessionFromToken(session.id, tampered), null);
+  assert.equal(restoreSessionFromToken('wrong-session-id', serialized.sessionToken), null);
+
+  const restored = restoreSessionFromToken(session.id, serialized.sessionToken);
+  assert.ok(restored);
+  assert.equal(restored.turnCount, 1);
+  assert.equal(restored.hintCount, 1);
+});

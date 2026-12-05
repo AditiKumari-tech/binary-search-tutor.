@@ -6,6 +6,7 @@ const REFERENCE_STEPS = [
 
 const state = {
   sessionId: null,
+  sessionToken: null,
   problem: null,
   session: null,
   isSubmitting: false,
@@ -474,6 +475,7 @@ async function startSession() {
     state.problem = data.problem;
     state.session = data.session;
     state.sessionId = data.session.sessionId;
+    state.sessionToken = data.session.sessionToken || null;
     state.selectedTraceStep = 3;
   } finally {
     state.isSubmitting = false;
@@ -494,6 +496,7 @@ async function resetRun() {
     state.problem = data.problem;
     state.session = data.session;
     state.sessionId = data.session.sessionId;
+    state.sessionToken = data.session.sessionToken || null;
     state.selectedTraceStep = 3;
     els.learnerInput.value = '';
   } finally {
@@ -515,6 +518,7 @@ async function submitTurn({ message, action = 'submit' }) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sessionId: state.sessionId,
+        sessionToken: state.sessionToken,
         message,
         action
       })
@@ -522,6 +526,9 @@ async function submitTurn({ message, action = 'submit' }) {
     const data = await res.json();
     if (data.session) {
       state.session = data.session;
+      if (data.session.sessionToken) {
+        state.sessionToken = data.session.sessionToken;
+      }
       if (state.session.completed) {
         state.selectedTraceStep = 3;
       }

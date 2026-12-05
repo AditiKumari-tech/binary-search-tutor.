@@ -7,6 +7,7 @@ import {
   createSession,
   getSession,
   resetSession,
+  restoreSessionFromToken,
   serializeSession
 } from './src/sessionStore.js';
 import { handleTutorTurn } from './src/tutorService.js';
@@ -37,8 +38,9 @@ export function createApp(options = {}) {
 
   app.post('/api/tutor', async (req, res) => {
     try {
-      const { sessionId, message, action } = req.body || {};
-      const session = getSession(sessionId);
+      const { sessionId, sessionToken, message, action } = req.body || {};
+      const session =
+        getSession(sessionId) || restoreSessionFromToken(sessionId, sessionToken);
       if (!session) {
         return res.status(404).json({
           error: 'Session not found or expired. Click "Start New Run" to begin.'
@@ -81,3 +83,6 @@ if (isMainModule) {
     console.log(`AI Learning Companion running at http://localhost:${PORT}`);
   });
 }
+
+const app = createApp();
+export default app;

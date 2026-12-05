@@ -6,10 +6,64 @@ export const MAX_HINTS_AFTER_CLARIFICATION = 1;
 const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours ephemeral in-memory TTL
 
 /**
- * Ephemeral in-memory session store.
+ * Ephemeral in-memory session store with HMAC-signed stateless fallback tokens
+ * for serverless environments (e.g., Vercel).
  * Stores NO personal student data (no names, emails, IPs, or persistent DB records).
  */
 const sessions = new Map();
+
+function getHmacKey() {
+  const material =
+    (process.env.SESSION_SECRET || '').trim() ||
+    (process.env.GEMINI_API_KEY || '').trim() ||
+    'binary-tutor-ephemeral-hmac-key-v1';
+  return crypto.createHash('sha256').update(material).digest();
+}
+
+function signSessionToken(session) {
+  const payload = Buffer.from(JSON.stringify(session), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', getHmacKey()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function restoreSessionFromToken(sessionId, token) {
+  if (!sessionId || typeof sessionId !== 'string' || !token || typeof token !== 'string') {
+    return null;
+  }
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+
+  const payload = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!payload || !sig) return null;
+
+  try {
+    const expectedSig = crypto
+      .createHmac('sha256', getHmacKey())
+      .update(payload)
+      .digest('base64url');
+    const actualBuf = Buffer.from(sig, 'utf8');
+    const expectedBuf = Buffer.from(expectedSig, 'utf8');
+    if (
+      actualBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(actualBuf, expectedBuf)
+    ) {
+      return null;
+    }
+
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!parsed || parsed.id !== sessionId) return null;
+    if (typeof parsed.updatedAt !== 'number' || Date.now() - parsed.updatedAt > SESSION_TTL_MS) {
+      return null;
+    }
+
+    parsed.updatedAt = Date.now();
+    sessions.set(sessionId, parsed);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 function createInitialSession(sessionId) {
   return {
@@ -81,6 +135,7 @@ export function serializeSession(session) {
   const maxHints = getMaxHintsForSession(session);
   return {
     sessionId: session.id,
+    sessionToken: signSessionToken(session),
     turnCount: session.turnCount,
     maxTurns: MAX_TURNS,
     hintCount: session.hintCount,
